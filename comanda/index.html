@@ -75,7 +75,6 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 <div class="who">
   <label for="nombre">¿Cómo te llamamos?</label>
   <input id="nombre" maxlength="24" placeholder="Tu nombre o apodo" autocomplete="off">
-  <div class="pills" id="mesas"></div>
 </div>
 
 <div class="tabs" id="cats"></div>
@@ -125,7 +124,7 @@ var MENU=[
 ];
 var cart={},mesa='Mesa 1',$=function(i){return document.getElementById(i)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-['Mesa 1','Mesa 2','Mesa 3','Mesa 4'].forEach(function(m,i){var b=document.createElement('button');b.className='pill'+(i?'':' on');b.textContent=m;b.onclick=function(){mesa=m;$('hMesa').textContent=m;[].forEach.call($('mesas').children,function(x){x.className='pill'+(x===b?' on':'')})};$('mesas').appendChild(b)});
+(function(){var q=new URLSearchParams(location.search).get('mesa');var n=parseInt(q,10);if(n>0&&n<100)mesa='Mesa '+n;$('hMesa').textContent=mesa})();
 try{var sv=localStorage.getItem('cm_nombre');if(sv)$('nombre').value=sv}catch(e){}
 var html='',tabs='';
 MENU.forEach(function(cat,ci){
