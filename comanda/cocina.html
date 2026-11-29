@@ -187,6 +187,40 @@ main>section{display:none}main>section.on{display:block}
 <div class="toast" id="toast"></div>
 
 <script>
+var CMV=(function(){
+  var BAD=['puto','puta','putit','pendej','verga','vrga','chinga','chingu','chingo','cabron','kbron','culer','culo','mierda','joto','jotit','maric','marik','punet','mamon','mamona','mamad','mamar','pinche','pinch3','idiot','estupid','imbecil','zorra','perra','naco','nalga','pito','pija','vagina','ojete','panocha','chichi','teta','sexo','sexy','porno','porn','nazi','hitler','violad','violar','mongol','retrasad','subnormal','tarad','baboso','culiao','huevon','guevon','wey','buey','prostitut','malparid','hijueput','nmms','pndj','fuck','fuk','shit','bitch','dick','cock','pussy','nigg','niga','fag','cunt','whore','slut','asshole','bastard','suicid','matar','muerte','droga','narco'];
+  var EXACT=['ass','kk','caca','pedo','cono','pene','alv','ptm','hdp','popo','xxx','xd','jaja','jeje','jiji','lol','test','asdf','qwerty','nombre','anonimo','nadie','admin','mota'];
+  function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t').replace(/@/g,'a').replace(/\$/g,'s').replace(/\|/g,'i')}
+  function offensive(s){var n=norm(s),flat=n.replace(/[^a-zñ]/g,''),tok=n.split(/[^a-zñ]+/).filter(Boolean);
+    for(var i=0;i<BAD.length;i++){var b=BAD[i];if(flat.indexOf(b)>=0&&(b.length>=5||tok.some(function(t){return t.indexOf(b)===0})))return true}
+    for(i=0;i<tok.length;i++)if(EXACT.indexOf(tok[i])>=0)return true;
+    return false}
+  function gib(s){var n=norm(s).replace(/[^a-zñ ]/g,'');return /(.)\1\1/.test(n.replace(/ /g,''))||/[bcdfghjklmnñpqrstvwxyz]{5,}/.test(n)||n.split(' ').some(function(w){return w.length>=3&&!/[aeiouy]/.test(w)})}
+  function name(v){v=String(v||'').trim().replace(/\s+/g,' ');
+    if(!v)return 'Escribe tu nombre o apodo.';
+    if(!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]+$/.test(v))return 'Usa solo letras: sin números, emojis ni símbolos.';
+    if(v.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,'').length<2)return 'El nombre debe tener al menos 2 letras.';
+    if(gib(v))return 'Escribe un nombre que se pueda leer.';
+    if(offensive(v))return 'Ese nombre no está permitido. Usa tu nombre o un apodo respetuoso.';
+    return ''}
+  function addr(v){v=String(v||'').trim().replace(/\s+/g,' ');
+    if(!v)return 'Escribe tu dirección de entrega.';
+    if(!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 #.,\-\/°º]+$/.test(v))return 'Usa solo letras, números y # , . - /';
+    if(v.length<8)return 'La dirección es muy corta: incluye calle, número y colonia.';
+    if(!/\d/.test(v))return 'Incluye el número de la calle o de la casa.';
+    if(v.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,'').length<4)return 'Incluye el nombre de la colonia o una referencia.';
+    if(gib(v.replace(/\d/g,' ')))return 'Escribe una dirección que se pueda leer.';
+    if(offensive(v))return 'La dirección contiene palabras no permitidas.';
+    return ''}
+  function text(v,label){v=String(v||'').trim();if(!v)return '';
+    if(/[<>{}\[\]\\^`~=*_]/.test(v))return label+' contiene símbolos no permitidos.';
+    if(offensive(v))return label+' contiene palabras no permitidas.';
+    if(gib(v.replace(/\d/g,' ')))return label+': escribe un texto que se pueda leer.';
+    return ''}
+  function clean(v){return String(v||'').trim().replace(/\s+/g,' ')}
+  return {name:name,addr:addr,text:text,offensive:offensive,clean:clean}
+})();
+
 var SHEET='1SWCcqsdzam0zzCtnPrC5QTXGVcl-C87uYSjUykx8ZyY';
 var FORM='https://docs.google.com/forms/d/e/1FAIpQLSd54ck_UeHBnuaYyD0GOR2eeRYpx7UrftduGbRhoMtEQDBl2Q/formResponse',ENTRY='entry.59571813';
 var QR='fe17f3fc151e906e8428bb74aa75dbab712ec139bd07faaaafe0093e00aa20d891ee667260fab96fd2fd992aae3ee5865147a619712d7ab2292a1e58de5aa6a413699a89c6ab3fdaaa28bdf8006d4c5ff9b16b704a1d18baa9ef9dd224c5eeae947304a8fc2fe92de18',QN=29,COM=0.25;
@@ -210,7 +244,10 @@ function beep(){if(!sound||!ac)return;[[880,0],[1320,.16]].forEach(function(p){v
 function toast(h){var t=$('toast');t.innerHTML=h;t.className='toast on';clearTimeout(toast.t);toast.t=setTimeout(function(){t.className='toast'},3200)}
 function parse(rows){var out=[];rows.forEach(function(r,i){if(!r.c||!r.c[1]||!r.c[1].v)return;var p;try{p=JSON.parse(r.c[1].v)}catch(e){return}if(!p||!p.i||!p.i.length)return;var f=(r.c[0]&&r.c[0].f)||'',hm=(f.split(' ')[1]||'').split(':').slice(0,2).join(':');
   var c=p.c||'QR',tot=0;p.i.forEach(function(x){var pr=+x[2];if(!(pr>=0))pr=PRICE[x[0]]||0;tot+=pr*(+x[1]||1)});
-  out.push({row:i,key:(p.id||'r')+'_'+i,c:c,n:p.n||(PLAT[c]?c:'Cliente'),m:p.m||'',o:p.o||'',d:p.d||'',pg:p.p||'',i:p.i,t:p.t||'',hora:hm,tot:tot})});return out}
+  var o=String(p.o||'').replace(/[^A-Za-z0-9-]/g,'').slice(0,12),nm=(p.n&&!CMV.name(p.n))?CMV.clean(p.n):(PLAT[c]?c+(o?' #'+o:''):'Cliente');
+  var d=p.d?(CMV.addr(String(p.d).split(' · ')[0])?'Dirección no válida: confirmar por WhatsApp':CMV.clean(p.d)):'';
+  var it=p.i.filter(function(x){return PRICE[x[0]]!==undefined||!CMV.offensive(x[0])});
+  out.push({row:i,key:(p.id||'r')+'_'+i,c:c,n:nm,m:p.m||'',o:o,d:d,pg:p.p||'',i:it,t:(p.t&&!CMV.text(p.t,'x'))?CMV.clean(p.t):'',hora:hm,tot:tot})});return out}
 function pill(o){return o.c==='QR'?'Mesa (QR)':o.c}
 function where(o){return (o.c==='QR'?(o.m||'Mesa'):o.c==='Local'?'Mostrador':o.c==='WhatsApp'?'Domicilio':'#'+(o.o||'—'))+' · '+o.hora}
 function isDel(o){return o.c==='WhatsApp'||!!PLAT[o.c]}
@@ -262,10 +299,12 @@ $('prods').innerHTML=MENU.map(function(m,i){return '<div class="pc'+(m[2]?' out'
 $('prods').onclick=function(e){var b=e.target.closest('button[data-q]');if(!b)return;var i=b.dataset.q,q=Math.max(0,Math.min(9,(cart[i]||0)+(+b.dataset.d)));if(q)cart[i]=q;else delete cart[i];$('cq'+i).textContent=q;capTot()};
 capUI();
 $('cSend').onclick=function(){
-  var nom=$('cNom').value.trim(),ord=$('cOrd').value.trim();$('cErr').textContent='';
-  if(!ord){$('cErr').textContent='Escribe el número de orden de la plataforma.';return}
+  var nom=CMV.clean($('cNom').value),ord=$('cOrd').value.trim(),nt=$('cNota').value;$('cErr').textContent='';
+  if(!/^[A-Za-z0-9-]{3,12}$/.test(ord)){$('cErr').textContent='El número de orden debe tener de 3 a 12 letras o números.';return}
+  var m=nom?CMV.name(nom):'';if(m){$('cErr').textContent='Nombre del cliente: '+m;return}
+  m=CMV.text(nt,'Las indicaciones');if(m){$('cErr').textContent=m;return}
   var items=[];for(var k in cart)items.push([MENU[k][0],cart[k],MENU[k][1]]);
-  var p={v:1,id:Math.random().toString(36).slice(2,8),c:canal,n:(nom||(canal+' #'+ord)).slice(0,24),i:items,t:$('cNota').value.trim().slice(0,120)};
+  var p={v:1,id:Math.random().toString(36).slice(2,8),c:canal,n:nom.slice(0,24),i:items,t:CMV.clean(nt).slice(0,120)};
   p.o=ord.slice(0,12);
   var b=$('cSend');b.disabled=true;b.textContent='Enviando…';
   var body=new URLSearchParams();body.append(ENTRY,JSON.stringify(p));
