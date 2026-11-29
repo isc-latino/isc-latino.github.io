@@ -110,6 +110,24 @@ main>section{display:none}main>section.on{display:block}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(30px);opacity:0;background:var(--ink);color:#fff;border-radius:14px;padding:12px 22px;font-size:24px;font-weight:600;transition:.35s;z-index:8}
 .toast.on{opacity:1;transform:translateX(-50%)}
 .toast em{color:var(--y);font-style:normal}
+.mtop{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.mtop .st2{font-size:21px;font-weight:600}
+.mtop .st2.dirty{color:var(--red)}
+.mtop .send{width:auto;margin:0 0 0 auto;padding:8px 26px;font-size:22px}
+.mgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;align-items:start}
+.mrow{display:grid;grid-template-columns:1fr 104px 128px 34px;gap:10px;align-items:center;padding:7px 0;border-top:1.5px solid #E7E4DE}
+.mrow:first-of-type{border-top:0}
+.mrow b{display:block;font-size:20px;font-weight:600;line-height:1.1}
+.mrow small{display:block;font-size:16px;color:var(--mut);line-height:1.15}
+.mrow.off b{color:#9b978f;text-decoration:line-through}
+.pin{display:flex;align-items:center;border:2px solid var(--ink);border-radius:10px;background:#fff;padding:0 8px;font-size:20px}
+.pin input{width:100%;border:0;outline:none;font:inherit;font-size:20px;padding:4px 2px;background:transparent}
+.av{border:2px solid var(--ink);border-radius:99px;padding:4px 0;font-size:18px;font-weight:600;background:#DFF5E3}
+.av.off{background:#FDE2E2;color:#A12020}
+.del{width:30px;height:30px;border:2px solid var(--ink);border-radius:8px;background:#fff;font-size:18px;font-weight:700;line-height:1}
+.addf{display:grid;grid-template-columns:150px 1fr 1fr 110px auto;gap:10px;align-items:center}
+.addf select,.addf input{border:2.5px solid var(--ink);border-radius:12px;background:#fff;padding:7px 10px;font:inherit;font-size:20px;outline:none;width:100%}
+.addf button{background:var(--ink);color:var(--y);border-radius:12px;padding:8px 18px;font-size:21px;font-weight:600}
 </style>
 </head>
 <body>
@@ -136,11 +154,13 @@ main>section{display:none}main>section.on{display:block}
   <section id="v-capturar">
     <div class="cap2">
       <div>
-        <div class="note" style="margin:0 0 10px;font-size:19px">Aquí solo se capturan los pedidos que llegan por las plataformas de reparto. Los de las mesas (QR) y los de WhatsApp entran solos desde el menú digital.</div>
-        <div class="lbl">Plataforma</div>
+        <div class="note" style="margin:0 0 10px;font-size:19px">Los pedidos de las mesas (QR) y de WhatsApp llegan solos desde el menú digital. Usa <b>Local</b> o <b>WhatsApp</b> aquí solo como respaldo, si el cliente no pudo pedir desde su celular.</div>
+        <div class="lbl">Canal del pedido</div>
         <div class="pills" id="canales"></div>
-        <div class="lbl">Número de orden de la plataforma</div><input class="in" id="cOrd" maxlength="12" placeholder="Ej. 4821">
-        <div class="lbl">Nombre del cliente <span style="color:var(--mut)">(opcional)</span></div><input class="in" id="cNom" maxlength="24" placeholder="Como aparece en la app">
+        <div id="fPlat"><div class="lbl">Número de orden de la plataforma</div><input class="in" id="cOrd" maxlength="12" placeholder="Ej. 4821"></div>
+        <div><div class="lbl" id="lNom">Nombre del cliente</div><input class="in" id="cNom" maxlength="24" placeholder="Ej. Carlos"></div>
+        <div id="fWa"><div class="lbl">Dirección de entrega</div><input class="in" id="cDir" maxlength="80" placeholder="Calle, número y colonia"></div>
+        <div id="fPago"><div class="lbl">Forma de pago</div><div class="pills" id="pagos"></div></div>
         <div class="lbl">Indicaciones para la cocina</div><input class="in" id="cNota" maxlength="120" placeholder="Ej. sin cebolla">
         <div class="sum"><div><span>Total</span><b id="cTot">$0</b></div><div id="rCom"><span>Comisión de la plataforma <small style="font-size:17px;color:var(--mut)">(25 % est.)</small></span><b id="cCom">−$0</b></div><div class="net"><span>Ingreso neto</span><b id="cNet">$0</b></div></div>
         <button class="send" id="cSend" disabled>Enviar a cocina</button>
@@ -157,6 +177,15 @@ main>section{display:none}main>section.on{display:block}
       <div class="tile t2"><b id="d2">0</b><span>Entregados</span></div>
     </div>
     <div class="grid" id="dgrid"></div>
+  </section>
+
+  <section id="v-menu">
+    <div class="mtop"><div><div class="st2" id="mState">Menú publicado</div><div class="note" style="margin:0;font-size:18px">Cambia precios, marca platillos agotados o agrega nuevos. Al publicar, los clientes lo ven en su celular.</div></div><button class="send" id="mPub" disabled>Publicar cambios</button></div>
+    <div class="mgrid" id="mList"></div>
+    <div class="box"><h3>Agregar platillo</h3>
+      <div class="addf"><select id="aCat"></select><input id="aNom" maxlength="40" placeholder="Nombre del platillo"><input id="aDes" maxlength="50" placeholder="Descripción corta"><div class="pin">$<input id="aPre" type="number" min="1" max="2000" placeholder="0"></div><button id="aBtn">Agregar</button></div>
+      <div class="err" id="aErr"></div>
+    </div>
   </section>
 
   <section id="v-corte">
@@ -179,7 +208,7 @@ main>section{display:none}main>section.on{display:block}
   <button class="it on" data-go="pedidos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Pedidos</button>
   <button class="it" data-go="domicilios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="12" height="9" rx="1"/><path d="M14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>Domicilios</button>
   <button class="it" data-go="corte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h3l2 10h10l2-7H7"/><circle cx="9" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/></svg>Corte</button>
-  <span class="it dis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8"/></svg>Menú</span>
+  <button class="it" data-go="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8"/></svg>Menú</button>
   <div class="tools"><button id="snd">Sonido: sí</button><span id="st">Conectando…</span></div>
 </div>
 
@@ -224,16 +253,38 @@ var CMV=(function(){
 var SHEET='1SWCcqsdzam0zzCtnPrC5QTXGVcl-C87uYSjUykx8ZyY';
 var FORM='https://docs.google.com/forms/d/e/1FAIpQLSd54ck_UeHBnuaYyD0GOR2eeRYpx7UrftduGbRhoMtEQDBl2Q/formResponse',ENTRY='entry.59571813';
 var QR='fe17f3fc151e906e8428bb74aa75dbab712ec139bd07faaaafe0093e00aa20d891ee667260fab96fd2fd992aae3ee5865147a619712d7ab2292a1e58de5aa6a413699a89c6ab3fdaaa28bdf8006d4c5ff9b16b704a1d18baa9ef9dd224c5eeae947304a8fc2fe92de18',QN=29,COM=0.25;
-var MENU=[['Taco de harina de carne árabe',35],['Taco de harina con queso',40],['Taco de maíz azul con queso',30],['Taco blindado de carne árabe',55],['Costra de queso',25],
-['Torta de carne árabe con queso',60],['Torta de pechuga con queso',70],['Hamburguesa clásica',90],['Chili cheese hot dog',75],
-['Burrito de asado árabe',90],['Burrito de res árabe con queso',120],['Burrito de pechuga con queso',115],
-['Mike nachos individual',85],['Papas a la francesa',45],['Chili cheese fries',75],['Boneless búfalo',130,1]];
-var PRICE={};MENU.forEach(function(m){PRICE[m[0]]=m[1]});
-var CANALES=['Mesas (QR)','WhatsApp','Didi Food','Rappi','Uber Eats'],CAPT=['Didi Food','Rappi','Uber Eats'],PLAT={'Didi Food':1,'Rappi':1,'Uber Eats':1};
+var BASE=[
+ {c:'Tacos',e:'🌮',items:[
+  ['Taco de harina de carne árabe','Carne árabe de cerdo en tortilla de harina',35],
+  ['Taco de harina con queso','Carne asada árabe de cerdo con queso',40],
+  ['Taco de maíz azul con queso','Asado árabe de cerdo, tortilla de maíz azul',30],
+  ['Taco blindado de carne árabe','Dos tortillas de harina con queso',55],
+  ['Costra de queso','Una pieza de queso dorado con carne',25]]},
+ {c:'Tortas',e:'🥪',items:[
+  ['Torta de carne árabe con queso','Carne asada árabe de cerdo',60],
+  ['Torta de pechuga con queso','Pechuga de pollo a la plancha',70],
+  ['Hamburguesa clásica','Carne de res tipo arrachera',90,'🍔'],
+  ['Chili cheese hot dog','Salchicha jumbo con chili y queso',75,'🌭']]},
+ {c:'Burritos',e:'🌯',items:[
+  ['Burrito de asado árabe','Asado árabe de cerdo',90],
+  ['Burrito de res árabe con queso','Carne de res árabe con queso',120],
+  ['Burrito de pechuga con queso','Pechuga a la plancha con queso',115]]},
+ {c:'Antojitos',e:'🍟',items:[
+  ['Mike nachos individual','Nachos con carne de cerdo',85,'🧀'],
+  ['Papas a la francesa','Orden de papas',45],
+  ['Chili cheese fries','Papas con chili y queso',75],
+  ['Boneless búfalo','250 g con papas',130,'🍗',1]]}];
+function copy(o){return JSON.parse(JSON.stringify(o))}
+var CUR=copy(BASE),CURID='base',DRAFT=copy(BASE),dirty=false,PRICE={};
+function flat(m){var f=[];m.forEach(function(c){c.items.forEach(function(it){f.push(it)})});return f}
+function reprice(){PRICE={};flat(BASE).concat(flat(CUR)).forEach(function(it){PRICE[it[0]]=it[2]})}
+reprice();
+var CANALES=['Mesas (QR)','Local','WhatsApp','Didi Food','Rappi','Uber Eats'],CAPT=['Local','WhatsApp','Didi Food','Rappi','Uber Eats'],PLAT={'Didi Food':1,'Rappi':1,'Uber Eats':1};
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}}
 function money(n){return '$'+Math.round(n).toLocaleString('es-MX')}
+function post(obj){var body=new URLSearchParams();body.append(ENTRY,JSON.stringify(obj));return fetch(FORM,{method:'POST',mode:'no-cors',body:body})}
 (function(){var d='',bits='';for(var i=0;i<QR.length;i++)bits+=parseInt(QR[i],16).toString(2).padStart(4,'0');for(var y=0;y<QN;y++)for(var x=0;x<QN;x++)if(bits[y*QN+x]==='1')d+='M'+x+' '+y+'h1v1h-1z';$('qr').innerHTML='<path d="'+d+'" fill="#151515"/>'})();
 var since=+(ls('cm_since')||0),state={},dstate={},orders=[],seen=null,sound=ls('cm_snd')!=='0',ac=null,filt=null,view='pedidos';
 try{state=JSON.parse(ls('cm_state')||'{}');dstate=JSON.parse(ls('cm_dstate')||'{}')}catch(e){}
@@ -241,13 +292,17 @@ function save(){ls('cm_state',JSON.stringify(state));ls('cm_dstate',JSON.stringi
 function sndUI(){$('snd').textContent='Sonido: '+(sound?'sí':'no');$('sndTxt').className='snd'+(sound?'':' off')}
 sndUI();
 function beep(){if(!sound||!ac)return;[[880,0],[1320,.16]].forEach(function(p){var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=p[0];g.gain.setValueAtTime(.0001,ac.currentTime+p[1]);g.gain.exponentialRampToValueAtTime(.35,ac.currentTime+p[1]+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+p[1]+.35);o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+p[1]);o.stop(ac.currentTime+p[1]+.4)})}
-function toast(h){var t=$('toast');t.innerHTML=h;t.className='toast on';clearTimeout(toast.t);toast.t=setTimeout(function(){t.className='toast'},3200)}
-function parse(rows){var out=[];rows.forEach(function(r,i){if(!r.c||!r.c[1]||!r.c[1].v)return;var p;try{p=JSON.parse(r.c[1].v)}catch(e){return}if(!p||!p.i||!p.i.length)return;var f=(r.c[0]&&r.c[0].f)||'',hm=(f.split(' ')[1]||'').split(':').slice(0,2).join(':');
+function toast(h){var t=$('toast');t.innerHTML=h;t.className='toast on';clearTimeout(toast.t);toast.t=setTimeout(function(){t.className='toast'},3400)}
+// ---------- orders ----------
+function parse(rows){var out=[],cfg=null;rows.forEach(function(r,i){if(!r.c||!r.c[1]||!r.c[1].v)return;var p;try{p=JSON.parse(r.c[1].v)}catch(e){return}if(!p)return;
+  if(p.cfg&&Array.isArray(p.m)){cfg=p;return}
+  if(!p.i||!p.i.length)return;var f=(r.c[0]&&r.c[0].f)||'',hm=(f.split(' ')[1]||'').split(':').slice(0,2).join(':');
   var c=p.c||'QR',tot=0;p.i.forEach(function(x){var pr=+x[2];if(!(pr>=0))pr=PRICE[x[0]]||0;tot+=pr*(+x[1]||1)});
   var o=String(p.o||'').replace(/[^A-Za-z0-9-]/g,'').slice(0,12),nm=(p.n&&!CMV.name(p.n))?CMV.clean(p.n):(PLAT[c]?c+(o?' #'+o:''):'Cliente');
   var d=p.d?(CMV.addr(String(p.d).split(' · ')[0])?'Dirección no válida: confirmar por WhatsApp':CMV.clean(p.d)):'';
   var it=p.i.filter(function(x){return PRICE[x[0]]!==undefined||!CMV.offensive(x[0])});
-  out.push({row:i,key:(p.id||'r')+'_'+i,c:c,n:nm,m:p.m||'',o:o,d:d,pg:p.p||'',i:it,t:(p.t&&!CMV.text(p.t,'x'))?CMV.clean(p.t):'',hora:hm,tot:tot})});return out}
+  out.push({row:i,key:(p.id||'r')+'_'+i,c:c,n:nm,m:p.m||'',o:o,d:d,pg:p.p||'',i:it,t:(p.t&&!CMV.text(p.t,'x'))?CMV.clean(p.t):'',hora:hm,tot:tot})});
+  return {orders:out,cfg:cfg}}
 function pill(o){return o.c==='QR'?'Mesa (QR)':o.c}
 function where(o){return (o.c==='QR'?(o.m||'Mesa'):o.c==='Local'?'Mostrador':o.c==='WhatsApp'?'Domicilio':'#'+(o.o||'—'))+' · '+o.hora}
 function isDel(o){return o.c==='WhatsApp'||!!PLAT[o.c]}
@@ -271,10 +326,10 @@ function render(fresh){
     return '<div class="card'+(o.ds===2?' dim':'')+'" data-k="'+esc(o.key)+'"><div class="top"><span class="ch">'+esc(o.c)+'</span><span class="when">'+esc(pl?'#'+(o.o||'—'):'Domicilio')+' · '+esc(o.hora)+'</span></div>'+
     '<div class="who">#'+o.num+' · '+esc(o.n)+'</div>'+(o.d?'<div class="addr">📍 '+esc(o.d)+'</div>':pl?'<div class="addr">Lo recoge el repartidor de '+esc(o.c)+'</div>':'')+itemsHtml(o)+
     '<div class="st"><i></i>'+st+btn+'</div></div>'}).join(''):'<div class="empty">No hay pedidos a domicilio.<br>Llegan desde el enlace de WhatsApp o se capturan de las plataformas.</div>';
-  var ven=0,com=0,can={},cob={'Mesas · al terminar de consumir':0,'WhatsApp · al entregar':0,'Plataformas · pagado en la app':0},tops={};
-  CANALES.slice().forEach(function(x){can[x]=[0,0]});
-  v.forEach(function(o){ven+=o.tot;if(PLAT[o.c])com+=o.tot*COM;var key=(o.c==='QR'||o.c==='Local')?'Mesas (QR)':o.c;if(!can[key])can[key]=[0,0];can[key][0]++;can[key][1]+=o.tot;
-    cob[PLAT[o.c]?'Plataformas · pagado en la app':o.c==='WhatsApp'?'WhatsApp · al entregar':'Mesas · al terminar de consumir']+=o.tot;
+  var ven=0,com=0,can={},cob={'Efectivo':0,'Tarjeta':0,'Por cobrar · mesas y WhatsApp':0,'Pagado en plataformas':0},tops={};
+  CANALES.forEach(function(x){can[x]=[0,0]});
+  v.forEach(function(o){ven+=o.tot;if(PLAT[o.c])com+=o.tot*COM;var key=o.c==='QR'?'Mesas (QR)':o.c;if(!can[key])can[key]=[0,0];can[key][0]++;can[key][1]+=o.tot;
+    cob[PLAT[o.c]?'Pagado en plataformas':o.pg==='Tarjeta'?'Tarjeta':o.pg==='Efectivo'?'Efectivo':'Por cobrar · mesas y WhatsApp']+=o.tot;
     o.i.forEach(function(x){tops[x[0]]=(tops[x[0]]||0)+(+x[1]||1)})});
   $('sVen').textContent=money(ven);$('sNet').textContent=money(ven-com);$('sCom').textContent=money(com);$('sPed').textContent=v.length;
   $('sCan').innerHTML=Object.keys(can).map(function(x){return '<div class="row"><span>'+x+'</span><b>'+can[x][0]+' · '+money(can[x][1])+'</b></div>'}).join('');
@@ -282,7 +337,8 @@ function render(fresh){
   var top=Object.keys(tops).map(function(x){return[x,tops[x]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,5),mx=top.length?top[0][1]:1;
   $('sTop').innerHTML=top.length?top.map(function(t){return '<div class="row"><span style="flex:0 0 52%">'+esc(t[0])+'</span><span class="tr"><i style="width:'+Math.max(6,t[1]/mx*100)+'%"></i></span><b>'+t[1]+'</b></div>'}).join(''):'<div class="row"><span style="color:#8E8A80">Aún no hay pedidos.</span></div>';
 }
-var TT={pedidos:'Pedidos en cocina',capturar:'Capturar pedido',domicilios:'Entregas a domicilio',corte:'Corte de caja · hoy'};
+// ---------- navigation ----------
+var TT={pedidos:'Pedidos en cocina',capturar:'Capturar pedido',domicilios:'Entregas a domicilio',corte:'Corte de caja · hoy',menu:'Menú del negocio'};
 function go(v){view=v;[].forEach.call(document.querySelectorAll('main>section'),function(s){s.classList.toggle('on',s.id==='v-'+v)});
   [].forEach.call(document.querySelectorAll('.nav .it[data-go]'),function(b){b.classList.toggle('on',b.dataset.go===v||(v==='capturar'&&b.dataset.go==='pedidos'))});
   $('ttl').textContent=TT[v];$('hdr').className='hdr'+(v==='capturar'?' cap':v==='corte'?' corte':'');$('sndTxt').style.display=v==='pedidos'?'':'none'}
@@ -291,29 +347,54 @@ document.addEventListener('click',function(e){
   var t=e.target.closest('#v-pedidos .tile');if(t){var f=+t.dataset.f;filt=filt===f?null:f;render();return}
   var g=e.target.closest('[data-go]');if(g){go(g.dataset.go)}
 });
-var canal='Didi Food',cart={};
+// ---------- capturar pedido ----------
+var canal='Didi Food',pago='Efectivo',cart={};
 function chips(el,arr,cur,fn){el.innerHTML=arr.map(function(x){return '<button class="pill'+(x===cur?' on':'')+'">'+x+'</button>'}).join('');[].forEach.call(el.children,function(b){b.onclick=function(){fn(b.textContent)}})}
-function capUI(){chips($('canales'),CAPT,canal,function(x){canal=x;capUI()});capTot()}
-function capTot(){var t=0,n=0;for(var k in cart){t+=cart[k]*MENU[k][1];n+=cart[k]}var c=PLAT[canal]?t*COM:0;$('cTot').textContent=money(t);$('cCom').textContent='−'+money(c);$('cNet').textContent=money(t-c);$('cSend').disabled=!n}
-$('prods').innerHTML=MENU.map(function(m,i){return '<div class="pc'+(m[2]?' out':'')+'"><b>'+esc(m[0])+'</b><div class="rw"><small>'+(m[2]?'Agotado':'$'+m[1])+'</small>'+(m[2]?'':'<div class="qty"><button data-q="'+i+'" data-d="-1">−</button><span id="cq'+i+'">0</span><button class="p" data-q="'+i+'" data-d="1">+</button></div>')+'</div></div>'}).join('');
-$('prods').onclick=function(e){var b=e.target.closest('button[data-q]');if(!b)return;var i=b.dataset.q,q=Math.max(0,Math.min(9,(cart[i]||0)+(+b.dataset.d)));if(q)cart[i]=q;else delete cart[i];$('cq'+i).textContent=q;capTot()};
-capUI();
+function capUI(){chips($('canales'),CAPT,canal,function(x){canal=x;capUI()});chips($('pagos'),['Efectivo','Tarjeta'],pago,function(x){pago=x;capUI()});
+  var pl=!!PLAT[canal];$('fPlat').style.display=pl?'':'none';$('fWa').style.display=canal==='WhatsApp'?'':'none';$('fPago').style.display=pl?'none':'';$('rCom').style.display=pl?'':'none';
+  $('lNom').innerHTML=pl?'Nombre del cliente <span style="color:var(--mut)">(opcional)</span>':'Nombre del cliente';capTot()}
+var CF=[];
+function capRender(){CF=flat(CUR);var old=cart;cart={};
+  $('prods').innerHTML=CF.map(function(m,i){if(old[m[0]]&&!m[4])cart[m[0]]=old[m[0]];return '<div class="pc'+(m[4]?' out':'')+'"><b>'+esc(m[0])+'</b><div class="rw"><small>'+(m[4]?'Agotado':'$'+m[2])+'</small>'+(m[4]?'':'<div class="qty"><button data-q="'+i+'" data-d="-1">−</button><span id="cq'+i+'">'+(cart[m[0]]||0)+'</span><button class="p" data-q="'+i+'" data-d="1">+</button></div>')+'</div></div>'}).join('');capTot()}
+function capTot(){var t=0,n=0;CF.forEach(function(m){var q=cart[m[0]]||0;t+=q*m[2];n+=q});var c=PLAT[canal]?t*COM:0;$('cTot').textContent=money(t);$('cCom').textContent='−'+money(c);$('cNet').textContent=money(t-c);$('cSend').disabled=!n}
+$('prods').onclick=function(e){var b=e.target.closest('button[data-q]');if(!b)return;var m=CF[b.dataset.q],q=Math.max(0,Math.min(9,(cart[m[0]]||0)+(+b.dataset.d)));if(q)cart[m[0]]=q;else delete cart[m[0]];$('cq'+b.dataset.q).textContent=q;capTot()};
 $('cSend').onclick=function(){
-  var nom=CMV.clean($('cNom').value),ord=$('cOrd').value.trim(),nt=$('cNota').value;$('cErr').textContent='';
-  if(!/^[A-Za-z0-9-]{3,12}$/.test(ord)){$('cErr').textContent='El número de orden debe tener de 3 a 12 letras o números.';return}
-  var m=nom?CMV.name(nom):'';if(m){$('cErr').textContent='Nombre del cliente: '+m;return}
+  var pl=!!PLAT[canal],nom=CMV.clean($('cNom').value),ord=$('cOrd').value.trim(),dir=CMV.clean($('cDir').value),nt=$('cNota').value,m;$('cErr').textContent='';
+  if(pl&&!/^[A-Za-z0-9-]{3,12}$/.test(ord)){$('cErr').textContent='El número de orden debe tener de 3 a 12 letras o números.';return}
+  m=(nom||!pl)?CMV.name(nom):'';if(m){$('cErr').textContent='Nombre del cliente: '+m;return}
+  if(canal==='WhatsApp'){m=CMV.addr(dir);if(m){$('cErr').textContent='Dirección: '+m;return}}
   m=CMV.text(nt,'Las indicaciones');if(m){$('cErr').textContent=m;return}
-  var items=[];for(var k in cart)items.push([MENU[k][0],cart[k],MENU[k][1]]);
+  var items=[];CF.forEach(function(x){if(cart[x[0]]&&!x[4])items.push([x[0],cart[x[0]],x[2]])});
   var p={v:1,id:Math.random().toString(36).slice(2,8),c:canal,n:nom.slice(0,24),i:items,t:CMV.clean(nt).slice(0,120)};
-  p.o=ord.slice(0,12);
+  if(pl)p.o=ord.slice(0,12);else p.p=pago;if(canal==='WhatsApp')p.d=dir.slice(0,100);
   var b=$('cSend');b.disabled=true;b.textContent='Enviando…';
-  var body=new URLSearchParams();body.append(ENTRY,JSON.stringify(p));
-  fetch(FORM,{method:'POST',mode:'no-cors',body:body}).then(function(){
-    toast('Pedido de <em>'+esc(canal)+'</em> enviado a cocina');cart={};[].forEach.call(document.querySelectorAll('[id^=cq]'),function(s){s.textContent='0'});$('cNom').value='';$('cOrd').value='';$('cNota').value='';go('pedidos');setTimeout(poll,1500)
-  }).catch(function(){$('cErr').textContent='No se pudo enviar. Revisa la conexión.'}).then(function(){b.textContent='Enviar a cocina';capTot()})};
+  post(p).then(function(){toast('Pedido de <em>'+esc(canal)+'</em> enviado a cocina');cart={};$('cNom').value='';$('cOrd').value='';$('cDir').value='';$('cNota').value='';capRender();go('pedidos');setTimeout(poll,1500)})
+  .catch(function(){$('cErr').textContent='No se pudo enviar. Revisa la conexión.'}).then(function(){b.textContent='Enviar a cocina';capTot()})};
+// ---------- menú del negocio ----------
+function setDirty(d){dirty=d;$('mPub').disabled=!d;$('mState').textContent=d?'Cambios sin publicar':'Menú publicado · los clientes ven esta versión';$('mState').className='st2'+(d?' dirty':'')}
+function menuRender(){
+  $('mList').innerHTML=DRAFT.map(function(c,ci){return '<div class="box"><h3>'+esc(c.e+' '+c.c)+'</h3>'+(c.items.length?c.items.map(function(it,ii){var off=!!it[4];
+    return '<div class="mrow'+(off?' off':'')+'"><div><b>'+esc(it[0])+'</b><small>'+esc(it[1]||'')+'</small></div><label class="pin">$<input type="number" min="1" max="2000" value="'+it[2]+'" data-p="'+ci+'_'+ii+'"></label><button class="av'+(off?' off':'')+'" data-av="'+ci+'_'+ii+'">'+(off?'Agotado':'Disponible')+'</button><button class="del" title="Quitar del menú" data-del="'+ci+'_'+ii+'">×</button></div>'}).join(''):'<div class="row"><span style="color:#8E8A80">Sin platillos.</span></div>')+'</div>'}).join('');
+  $('aCat').innerHTML=DRAFT.map(function(c,ci){return '<option value="'+ci+'">'+esc(c.c)+'</option>'}).join('')}
+function at(s){var p=s.split('_');return DRAFT[+p[0]].items[+p[1]]}
+$('mList').addEventListener('click',function(e){var b=e.target.closest('[data-av]');if(b){var it=at(b.dataset.av);if(it[4])it.length=4;else{while(it.length<4)it.push('');it[4]=1}setDirty(true);menuRender();return}
+  b=e.target.closest('[data-del]');if(b){var p=b.dataset.del.split('_');DRAFT[+p[0]].items.splice(+p[1],1);setDirty(true);menuRender()}});
+$('mList').addEventListener('change',function(e){var i=e.target.closest('[data-p]');if(!i)return;var v=Math.round(+i.value);if(!(v>=1&&v<=2000)){toast('El precio debe estar entre $1 y $2,000');menuRender();return}at(i.dataset.p)[2]=v;setDirty(true)});
+$('aBtn').onclick=function(){var n=CMV.clean($('aNom').value),d=CMV.clean($('aDes').value),pr=Math.round(+$('aPre').value),m='';$('aErr').textContent='';
+  if(n.length<3)m='Escribe el nombre del platillo.';else if(!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 .,'()\/-]+$/.test(n))m='El nombre solo puede llevar letras y números.';else m=CMV.text(n,'El nombre');
+  if(!m)m=CMV.text(d,'La descripción');if(!m&&!(pr>=1&&pr<=2000))m='El precio debe estar entre $1 y $2,000.';
+  if(!m&&flat(DRAFT).some(function(it){return it[0].toLowerCase()===n.toLowerCase()}))m='Ya existe un platillo con ese nombre.';
+  if(m){$('aErr').textContent=m;return}
+  DRAFT[+$('aCat').value].items.push([n,d,pr]);$('aNom').value='';$('aDes').value='';$('aPre').value='';setDirty(true);menuRender();toast('Platillo agregado: falta publicar')};
+$('mPub').onclick=function(){var b=$('mPub');b.disabled=true;b.textContent='Publicando…';var id=Math.random().toString(36).slice(2,8);
+  post({cfg:1,id:id,m:DRAFT}).then(function(){CUR=copy(DRAFT);CURID=id;reprice();setDirty(false);capRender();toast('Menú publicado: los clientes ya lo ven')})
+  .catch(function(){b.disabled=false;toast('No se pudo publicar. Revisa la conexión.')}).then(function(){b.textContent='Publicar cambios'})};
+function applyCfg(cfg){if(!cfg||cfg.id===CURID)return;CUR=cfg.m;CURID=cfg.id;reprice();capRender();if(!dirty){DRAFT=copy(CUR);menuRender()}}
+// ---------- polling ----------
 var busy=false,fails=0;
 window.__cm=function(res){busy=false;if(!res||res.status!=='ok'){fail();return}fails=0;$('live').className='live';$('liveTxt').textContent='En vivo';
-  var list=parse((res.table&&res.table.rows)||[]),fresh={};if(seen)list.forEach(function(o){if(!seen[o.key]&&o.row>=since)fresh[o.key]=1});var nf=Object.keys(fresh).length;
+  var r=parse((res.table&&res.table.rows)||[]),list=r.orders,fresh={};applyCfg(r.cfg);
+  if(seen)list.forEach(function(o){if(!seen[o.key]&&o.row>=since)fresh[o.key]=1});var nf=Object.keys(fresh).length;
   seen={};list.forEach(function(o){seen[o.key]=1});orders=list;render(fresh);
   if(nf){beep();var o=list.filter(function(x){return fresh[x.key]}).pop();toast('Nuevo pedido de <em>'+esc(o.n)+'</em>'+(nf>1?' y '+(nf-1)+' más':''))}
   $('st').textContent='Actualizado '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
@@ -322,8 +403,10 @@ function poll(){if(busy)return;busy=true;var s=document.createElement('script');
 $('go').onclick=function(){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}$('start').style.display='none'};
 $('snd').onclick=function(){sound=!sound;ls('cm_snd',sound?'1':'0');sndUI();if(sound&&!ac){try{ac=new AudioContext()}catch(e){}}};
 $('closeBtn').onclick=function(){since=orders.length?orders[orders.length-1].row+1:0;ls('cm_since',since);state={};dstate={};save();render();toast('Corte cerrado: la pantalla empieza desde cero');go('pedidos')};
+capUI();capRender();menuRender();setDirty(false);
 var h=location.hash.replace('#','');if(h==='resumen')h='corte';if(TT[h])go(h);
 render();poll();setInterval(poll,3000);
+
 </script>
 </body>
 </html>
