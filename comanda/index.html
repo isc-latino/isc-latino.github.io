@@ -49,6 +49,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .foot b{font-size:17px}
 .send{background:var(--red);color:#fff;font-family:Inter,sans-serif;font-weight:700;font-size:17px;padding:12px 22px;border-radius:12px}
 .send[disabled]{opacity:.45}
+.fe{color:var(--red);font-weight:600;font-size:15px;margin-top:5px;display:none;line-height:1.2}
+input.bad{border-color:var(--red)!important;background:#FFF1F1!important}
 .err{margin:0 14px 10px;color:var(--red);font-weight:600;font-size:17px;display:none}
 .ok{position:fixed;inset:0;z-index:9;display:none;justify-content:center;background:#E6E2D8;overflow:auto}
 .ok.open{display:flex}
@@ -74,19 +76,19 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 
 <div class="who">
   <label for="nombre">¿Cómo te llamamos?</label>
-  <input id="nombre" maxlength="24" placeholder="Tu nombre o apodo" autocomplete="off">
+  <input id="nombre" maxlength="24" placeholder="Tu nombre o apodo" autocomplete="off"><div class="fe" id="e-nombre"></div>
   <div id="waF" style="display:none">
     <label for="dir" style="display:block;margin-top:12px">Dirección de entrega</label>
-    <input id="dir" maxlength="60" placeholder="Calle, número y colonia" autocomplete="street-address">
+    <input id="dir" maxlength="80" placeholder="Calle, número y colonia" autocomplete="street-address"><div class="fe" id="e-dir"></div>
     <label for="ref" style="display:block;margin-top:12px">Referencias <span style="font-weight:400;color:#6E6A62">(opcional)</span></label>
-    <input id="ref" maxlength="40" placeholder="Ej. casa azul, portón negro">
+    <input id="ref" maxlength="40" placeholder="Ej. casa azul, portón negro"><div class="fe" id="e-ref"></div>
   </div>
 </div>
 
 <div class="tabs" id="cats"></div>
 <main id="menu"></main>
 
-<div class="notes"><label for="notas">Indicaciones para la cocina</label><input id="notas" maxlength="120" placeholder="Ej. sin cebolla"></div>
+<div class="notes"><label for="notas">Indicaciones para la cocina</label><input id="notas" maxlength="120" placeholder="Ej. sin cebolla"><div class="fe" id="e-notas"></div></div>
 <div class="err" id="err"></div>
 
 <div class="foot"><div><div><small id="fN">0 productos</small><b id="fT">Total $0</b></div><button class="send" id="sendBtn" disabled>Enviar pedido</button></div></div>
@@ -105,6 +107,40 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 </div></div>
 
 <script>
+var CMV=(function(){
+  var BAD=['puto','puta','putit','pendej','verga','vrga','chinga','chingu','chingo','cabron','kbron','culer','culo','mierda','joto','jotit','maric','marik','punet','mamon','mamona','mamad','mamar','pinche','pinch3','idiot','estupid','imbecil','zorra','perra','naco','nalga','pito','pija','vagina','ojete','panocha','chichi','teta','sexo','sexy','porno','porn','nazi','hitler','violad','violar','mongol','retrasad','subnormal','tarad','baboso','culiao','huevon','guevon','wey','buey','prostitut','malparid','hijueput','nmms','pndj','fuck','fuk','shit','bitch','dick','cock','pussy','nigg','niga','fag','cunt','whore','slut','asshole','bastard','suicid','matar','muerte','droga','narco'];
+  var EXACT=['ass','kk','caca','pedo','cono','pene','alv','ptm','hdp','popo','xxx','xd','jaja','jeje','jiji','lol','test','asdf','qwerty','nombre','anonimo','nadie','admin','mota'];
+  function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t').replace(/@/g,'a').replace(/\$/g,'s').replace(/\|/g,'i')}
+  function offensive(s){var n=norm(s),flat=n.replace(/[^a-zñ]/g,''),tok=n.split(/[^a-zñ]+/).filter(Boolean);
+    for(var i=0;i<BAD.length;i++){var b=BAD[i];if(flat.indexOf(b)>=0&&(b.length>=5||tok.some(function(t){return t.indexOf(b)===0})))return true}
+    for(i=0;i<tok.length;i++)if(EXACT.indexOf(tok[i])>=0)return true;
+    return false}
+  function gib(s){var n=norm(s).replace(/[^a-zñ ]/g,'');return /(.)\1\1/.test(n.replace(/ /g,''))||/[bcdfghjklmnñpqrstvwxyz]{5,}/.test(n)||n.split(' ').some(function(w){return w.length>=3&&!/[aeiouy]/.test(w)})}
+  function name(v){v=String(v||'').trim().replace(/\s+/g,' ');
+    if(!v)return 'Escribe tu nombre o apodo.';
+    if(!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]+$/.test(v))return 'Usa solo letras: sin números, emojis ni símbolos.';
+    if(v.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,'').length<2)return 'El nombre debe tener al menos 2 letras.';
+    if(gib(v))return 'Escribe un nombre que se pueda leer.';
+    if(offensive(v))return 'Ese nombre no está permitido. Usa tu nombre o un apodo respetuoso.';
+    return ''}
+  function addr(v){v=String(v||'').trim().replace(/\s+/g,' ');
+    if(!v)return 'Escribe tu dirección de entrega.';
+    if(!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 #.,\-\/°º]+$/.test(v))return 'Usa solo letras, números y # , . - /';
+    if(v.length<8)return 'La dirección es muy corta: incluye calle, número y colonia.';
+    if(!/\d/.test(v))return 'Incluye el número de la calle o de la casa.';
+    if(v.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,'').length<4)return 'Incluye el nombre de la colonia o una referencia.';
+    if(gib(v.replace(/\d/g,' ')))return 'Escribe una dirección que se pueda leer.';
+    if(offensive(v))return 'La dirección contiene palabras no permitidas.';
+    return ''}
+  function text(v,label){v=String(v||'').trim();if(!v)return '';
+    if(/[<>{}\[\]\\^`~=*_]/.test(v))return label+' contiene símbolos no permitidos.';
+    if(offensive(v))return label+' contiene palabras no permitidas.';
+    if(gib(v.replace(/\d/g,' ')))return label+': escribe un texto que se pueda leer.';
+    return ''}
+  function clean(v){return String(v||'').trim().replace(/\s+/g,' ')}
+  return {name:name,addr:addr,text:text,offensive:offensive,clean:clean}
+})();
+
 var FORM='https://docs.google.com/forms/d/e/1FAIpQLSd54ck_UeHBnuaYyD0GOR2eeRYpx7UrftduGbRhoMtEQDBl2Q/formResponse', ENTRY='entry.59571813';
 var MENU=[
  {c:'Tacos',e:'🌮',items:[
@@ -149,14 +185,18 @@ function totals(){var n=0,t=0;for(var k in cart){n+=cart[k];t+=cart[k]*item(k)[2
 function upd(){var s=totals();$('fN').textContent=s.n+(s.n===1?' producto':' productos');$('fT').textContent='Total $'+s.t;$('sendBtn').disabled=!s.n}
 $('menu').onclick=function(e){var b=e.target.closest('button[data-id]');if(!b)return;var id=b.dataset.id,q=Math.max(0,Math.min(9,(cart[id]||0)+(+b.dataset.d)));if(q)cart[id]=q;else delete cart[id];$('q'+id).textContent=q;upd()};
 function err(t){$('err').textContent=t;$('err').style.display='block'}
+var CHK={nombre:function(v){return CMV.name(v)},dir:function(v){return CMV.addr(v)},ref:function(v){return CMV.text(v,'Las referencias')},notas:function(v){return CMV.text(v,'Las indicaciones')}};
+function chk(id,force){var el=$(id),v=el.value,m=(v.trim()||force)?CHK[id](v):'';var fe=$('e-'+id);fe.textContent=m;fe.style.display=m?'block':'none';el.classList.toggle('bad',!!m);return m}
+['nombre','dir','ref','notas'].forEach(function(id){var t;$(id).addEventListener('input',function(){clearTimeout(t);t=setTimeout(function(){chk(id)},250)});$(id).addEventListener('blur',function(){chk(id)})});
 $('sendBtn').onclick=function(){
-  var nombre=$('nombre').value.trim();$('err').style.display='none';
-  if(!nombre){err('Escribe tu nombre arriba para que la cocina sepa de quién es el pedido.');window.scrollTo({top:0,behavior:'smooth'});$('nombre').focus();return}
-  var dir=WA?$('dir').value.trim():'',ref=WA?$('ref').value.trim():'';
-  if(WA&&!dir){err('Escribe tu dirección de entrega.');window.scrollTo({top:0,behavior:'smooth'});$('dir').focus();return}
+  $('err').style.display='none';
+  var ids=['nombre'].concat(WA?['dir','ref']:[]).concat(['notas']),bad=null;
+  ids.forEach(function(id){var m=chk(id,id==='nombre'||id==='dir');if(m&&!bad)bad=id});
+  if(bad){err('Revisa los datos marcados en rojo antes de enviar.');if(bad!=='notas')window.scrollTo({top:0,behavior:'smooth'});$(bad).focus();return}
+  var nombre=CMV.clean($('nombre').value),dir=WA?CMV.clean($('dir').value):'',ref=WA?CMV.clean($('ref').value):'';
   try{localStorage.setItem('cm_nombre',nombre)}catch(e){}
   var items=[];for(var k in cart){var it=item(k);items.push([it[0],cart[k],it[2]])}
-  var nota=$('notas').value.trim().slice(0,120),s=totals();
+  var nota=CMV.clean($('notas').value).slice(0,120),s=totals();
   var payload={v:1,id:Math.random().toString(36).slice(2,8),n:nombre.slice(0,24),i:items,t:nota};
   if(WA){payload.c='WhatsApp';payload.d=(dir+(ref?' · '+ref:'')).slice(0,100)}else payload.m=mesa;
   var btn=$('sendBtn');btn.disabled=true;btn.textContent='Enviando…';
