@@ -124,7 +124,7 @@ var MENU=[
 ];
 var cart={},mesa='Mesa 1',$=function(i){return document.getElementById(i)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-(function(){var q=new URLSearchParams(location.search).get('mesa');var n=parseInt(q,10);if(n>0&&n<100)mesa='Mesa '+n;$('hMesa').textContent=mesa})();
+(function(){var q=new URLSearchParams(location.search).get('mesa');var n=parseInt(q,10);if(!(n>0&&n<100)){try{n=+localStorage.getItem('cm_mesa')}catch(e){}if(!(n>=1&&n<=4)){n=1+Math.floor(Math.random()*4);try{localStorage.setItem('cm_mesa',n)}catch(e){}}}mesa='Mesa '+n;$('hMesa').textContent=mesa})();
 try{var sv=localStorage.getItem('cm_nombre');if(sv)$('nombre').value=sv}catch(e){}
 var html='',tabs='';
 MENU.forEach(function(cat,ci){
