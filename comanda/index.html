@@ -24,6 +24,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .pill{padding:5px 16px;border:2.5px solid var(--ink);border-radius:99px;font-weight:600;font-size:18px;background:#fff}
 .pill.on{background:var(--y)}
+.pgh{font-size:16px;color:#4a4740;margin-top:7px;line-height:1.25}
 .tabs{display:flex;justify-content:space-between;gap:6px;padding:14px 14px 4px;position:sticky;top:74px;z-index:5;background:var(--cream);overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tab{padding:6px 18px;border-radius:99px;font-weight:600;font-size:21px;white-space:nowrap;border:2.5px solid transparent}
@@ -62,7 +63,7 @@ input.bad{border-color:var(--red)!important;background:#FFF1F1!important}
 .okb .sub{font-size:20px;margin-top:2px}
 .res{border:2.5px solid var(--ink);border-radius:18px;margin-top:18px;text-align:left;overflow:hidden}
 .res h4{font-weight:600;font-size:21px;padding:12px 16px 6px}
-.res .l{display:flex;justify-content:space-between;padding:4px 16px;font-size:18px}
+.res .l{display:flex;justify-content:space-between;gap:12px;padding:4px 16px;font-size:18px}
 .res .t{display:flex;justify-content:space-between;border-top:2.5px solid var(--ink);margin-top:10px;padding:10px 16px;font-size:21px;font-weight:600}
 .res .nt{padding:0 16px 8px;font-size:16px;color:var(--mut);font-style:italic}
 .band{background:var(--y);border-radius:8px;padding:10px 12px;margin-top:16px;font-size:18px;font-weight:500}
@@ -82,6 +83,9 @@ input.bad{border-color:var(--red)!important;background:#FFF1F1!important}
     <input id="dir" maxlength="80" placeholder="Calle, número y colonia" autocomplete="street-address"><div class="fe" id="e-dir"></div>
     <label for="ref" style="display:block;margin-top:12px">Referencias <span style="font-weight:400;color:#6E6A62">(opcional)</span></label>
     <input id="ref" maxlength="40" placeholder="Ej. casa azul, portón negro"><div class="fe" id="e-ref"></div>
+    <label style="display:block;margin-top:12px">Forma de pago</label>
+    <div class="pills" id="pagos"><button class="pill on" data-p="Efectivo">Efectivo</button><button class="pill" data-p="Transferencia">Transferencia</button></div>
+    <div class="pgh" id="pagoTxt">Pagas en efectivo al recibir tu pedido.</div>
   </div>
 </div>
 
@@ -169,6 +173,8 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp
 var QS=new URLSearchParams(location.search),WA=QS.has('whatsapp')||QS.has('wa')||/^whats/i.test(QS.get('canal')||'');
 if(WA){mesa='WhatsApp';$('hMesa').textContent='WhatsApp';$('hSub').textContent='Pedido a domicilio';$('waF').style.display='';$('oHsub').textContent='Pedido a domicilio';$('oLive').textContent='Te avisaremos por WhatsApp cuando tu pedido salga a entregar. Mira la pantalla: ya aparece en la cocina.'}
 else (function(){var q=QS.get('mesa');var n=parseInt(q,10);if(!(n>0&&n<100)){try{n=+localStorage.getItem('cm_mesa')}catch(e){}if(!(n>=1&&n<=4)){n=1+Math.floor(Math.random()*4);try{localStorage.setItem('cm_mesa',n)}catch(e){}}}mesa='Mesa '+n;$('hMesa').textContent=mesa})();
+var pago='Efectivo',PTXT={'Efectivo':'Pagas en efectivo al recibir tu pedido.','Transferencia':'Te enviaremos por WhatsApp los datos para transferir.'};
+[].forEach.call(document.querySelectorAll('#pagos .pill'),function(b){b.onclick=function(){pago=b.dataset.p;[].forEach.call(document.querySelectorAll('#pagos .pill'),function(x){x.classList.toggle('on',x===b)});$('pagoTxt').textContent=PTXT[pago]}});
 try{var sv=localStorage.getItem('cm_nombre');if(sv)$('nombre').value=sv}catch(e){}
 function find(n){for(var i=0;i<FL.length;i++)if(FL[i][0]===n)return FL[i];return null}
 function renderMenu(){var html='',tabs='',first=true;FL=[];
@@ -206,11 +212,11 @@ $('sendBtn').onclick=function(){
   if(!items.length){err('Tu pedido está vacío: los platillos que elegiste se agotaron.');return}
   var nota=CMV.clean($('notas').value).slice(0,120),s=totals();
   var payload={v:1,id:Math.random().toString(36).slice(2,8),n:nombre.slice(0,24),i:items,t:nota};
-  if(WA){payload.c='WhatsApp';payload.d=(dir+(ref?' · '+ref:'')).slice(0,100)}else payload.m=mesa;
+  if(WA){payload.c='WhatsApp';payload.d=(dir+(ref?' · '+ref:'')).slice(0,100);payload.p=pago}else payload.m=mesa;
   var btn=$('sendBtn');btn.disabled=true;btn.textContent='Enviando…';
   var body=new URLSearchParams();body.append(ENTRY,JSON.stringify(payload));
   fetch(FORM,{method:'POST',mode:'no-cors',body:body}).then(function(){
-    var d=new Date();$('oMesa').textContent=mesa;$('oDir').textContent=WA?'📍 '+payload.d:'';$('oSub').textContent=esc(nombre)+' · '+d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',hour12:false});
+    var d=new Date();$('oMesa').textContent=mesa;$('oDir').innerHTML=WA?'📍 '+esc(payload.d)+'<br>'+(pago==='Efectivo'?'💵 Pago en efectivo al recibir':'📲 Pago por transferencia: te mandamos los datos por WhatsApp'):'';$('oSub').textContent=esc(nombre)+' · '+d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',hour12:false});
     $('oLines').innerHTML=items.map(function(x){return '<div class="l"><span>'+x[1]+'× '+esc(x[0])+'</span><span>$'+x[1]*x[2]+'</span></div>'}).join('');
     $('oNota').textContent=nota?'“'+nota+'”':'';$('oTot').textContent='$'+s.t;$('ok').className='ok open';window.scrollTo(0,0);
   }).catch(function(){err('No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.')})
