@@ -70,11 +70,17 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs><symbol id="mk" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#F7C843" stroke="#151515" stroke-width="2.5"/><path d="M13 33V15h4.6l6.4 9.4 6.4-9.4H35v18h-4.6V22.6l-5.2 7.6h-2.4l-5.2-7.6V33z" fill="#DC3535"/></symbol></defs></svg>
-<div class="hdr"><svg class="m"><use href="#mk"/></svg><div><b>Tacos Mikie · <span id="hMesa">Mesa 1</span></b><small>Menú digital</small></div></div>
+<div class="hdr"><svg class="m"><use href="#mk"/></svg><div><b>Tacos Mikie · <span id="hMesa">Mesa 1</span></b><small id="hSub">Menú digital</small></div></div>
 
 <div class="who">
   <label for="nombre">¿Cómo te llamamos?</label>
   <input id="nombre" maxlength="24" placeholder="Tu nombre o apodo" autocomplete="off">
+  <div id="waF" style="display:none">
+    <label for="dir" style="display:block;margin-top:12px">Dirección de entrega</label>
+    <input id="dir" maxlength="60" placeholder="Calle, número y colonia" autocomplete="street-address">
+    <label for="ref" style="display:block;margin-top:12px">Referencias <span style="font-weight:400;color:#6E6A62">(opcional)</span></label>
+    <input id="ref" maxlength="40" placeholder="Ej. casa azul, portón negro">
+  </div>
 </div>
 
 <div class="tabs" id="cats"></div>
@@ -86,15 +92,15 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 <div class="foot"><div><div><small id="fN">0 productos</small><b id="fT">Total $0</b></div><button class="send" id="sendBtn" disabled>Enviar pedido</button></div></div>
 
 <div class="ok" id="ok"><div>
-  <div class="hdr"><svg class="m"><use href="#mk"/></svg><div><b>Tacos Mikie · <span id="oMesa"></span></b><small>Menú digital</small></div></div>
+  <div class="hdr"><svg class="m"><use href="#mk"/></svg><div><b>Tacos Mikie · <span id="oMesa"></span></b><small id="oHsub">Menú digital</small></div></div>
   <div class="okb">
     <div class="ck"><svg width="54" height="54" viewBox="0 0 40 40"><path d="M10 21l7 7 14-15" fill="none" stroke="#F7C843" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <h3>Pedido enviado a cocina</h3>
     <div class="sub" id="oSub"></div>
-    <div class="res"><h4>Resumen</h4><div id="oLines"></div><div class="nt" id="oNota"></div><div class="t"><span>Total</span><span id="oTot"></span></div></div>
+    <div class="res"><h4>Resumen</h4><div class="nt" id="oDir" style="font-style:normal;color:#151515"></div><div id="oLines"></div><div class="nt" id="oNota"></div><div class="t"><span>Total</span><span id="oTot"></span></div></div>
     <div class="band">Es una demostración: no se cobra nada</div>
     <button class="again" id="againBtn">Agregar más productos</button>
-    <div class="live">Mira la pantalla: tu pedido aparece en la cocina en vivo.</div>
+    <div class="live" id="oLive">Mira la pantalla: tu pedido aparece en la cocina en vivo.</div>
   </div>
 </div></div>
 
@@ -124,7 +130,9 @@ var MENU=[
 ];
 var cart={},mesa='Mesa 1',$=function(i){return document.getElementById(i)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-(function(){var q=new URLSearchParams(location.search).get('mesa');var n=parseInt(q,10);if(!(n>0&&n<100)){try{n=+localStorage.getItem('cm_mesa')}catch(e){}if(!(n>=1&&n<=4)){n=1+Math.floor(Math.random()*4);try{localStorage.setItem('cm_mesa',n)}catch(e){}}}mesa='Mesa '+n;$('hMesa').textContent=mesa})();
+var QS=new URLSearchParams(location.search),WA=QS.has('whatsapp')||QS.has('wa')||/^whats/i.test(QS.get('canal')||'');
+if(WA){mesa='WhatsApp';$('hMesa').textContent='WhatsApp';$('hSub').textContent='Pedido a domicilio';$('waF').style.display='';$('oHsub').textContent='Pedido a domicilio';$('oLive').textContent='Te avisaremos por WhatsApp cuando tu pedido salga a entregar. Mira la pantalla: ya aparece en la cocina.'}
+else (function(){var q=QS.get('mesa');var n=parseInt(q,10);if(!(n>0&&n<100)){try{n=+localStorage.getItem('cm_mesa')}catch(e){}if(!(n>=1&&n<=4)){n=1+Math.floor(Math.random()*4);try{localStorage.setItem('cm_mesa',n)}catch(e){}}}mesa='Mesa '+n;$('hMesa').textContent=mesa})();
 try{var sv=localStorage.getItem('cm_nombre');if(sv)$('nombre').value=sv}catch(e){}
 var html='',tabs='';
 MENU.forEach(function(cat,ci){
@@ -144,14 +152,17 @@ function err(t){$('err').textContent=t;$('err').style.display='block'}
 $('sendBtn').onclick=function(){
   var nombre=$('nombre').value.trim();$('err').style.display='none';
   if(!nombre){err('Escribe tu nombre arriba para que la cocina sepa de quién es el pedido.');window.scrollTo({top:0,behavior:'smooth'});$('nombre').focus();return}
+  var dir=WA?$('dir').value.trim():'',ref=WA?$('ref').value.trim():'';
+  if(WA&&!dir){err('Escribe tu dirección de entrega.');window.scrollTo({top:0,behavior:'smooth'});$('dir').focus();return}
   try{localStorage.setItem('cm_nombre',nombre)}catch(e){}
   var items=[];for(var k in cart){var it=item(k);items.push([it[0],cart[k],it[2]])}
   var nota=$('notas').value.trim().slice(0,120),s=totals();
-  var payload={v:1,id:Math.random().toString(36).slice(2,8),n:nombre.slice(0,24),m:mesa,i:items,t:nota};
+  var payload={v:1,id:Math.random().toString(36).slice(2,8),n:nombre.slice(0,24),i:items,t:nota};
+  if(WA){payload.c='WhatsApp';payload.d=(dir+(ref?' · '+ref:'')).slice(0,100)}else payload.m=mesa;
   var btn=$('sendBtn');btn.disabled=true;btn.textContent='Enviando…';
   var body=new URLSearchParams();body.append(ENTRY,JSON.stringify(payload));
   fetch(FORM,{method:'POST',mode:'no-cors',body:body}).then(function(){
-    var d=new Date();$('oMesa').textContent=mesa;$('oSub').textContent=esc(nombre)+' · '+d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',hour12:false});
+    var d=new Date();$('oMesa').textContent=mesa;$('oDir').textContent=WA?'📍 '+payload.d:'';$('oSub').textContent=esc(nombre)+' · '+d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',hour12:false});
     $('oLines').innerHTML=items.map(function(x){return '<div class="l"><span>'+x[1]+'× '+esc(x[0])+'</span><span>$'+x[1]*x[2]+'</span></div>'}).join('');
     $('oNota').textContent=nota?'“'+nota+'”':'';$('oTot').textContent='$'+s.t;$('ok').className='ok open';window.scrollTo(0,0);
   }).catch(function(){err('No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.')})
