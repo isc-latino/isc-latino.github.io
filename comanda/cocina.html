@@ -54,6 +54,7 @@ main>section{display:none}main>section.on{display:block}
 .st i{width:9px;height:9px;border-radius:50%;background:var(--ink)}
 .st button{margin-left:auto;font-family:Inter,sans-serif;font-weight:600;font-size:16px;color:#fff;border-radius:8px;padding:7px 16px;background:var(--blue2)}
 .st button.r{background:var(--red)}
+.card .pago{font-family:Inter,sans-serif;font-weight:600;font-size:15px;margin:2px 0 4px}
 .st button.u{background:#fff;color:var(--ink);border:2px solid var(--ink);font-size:14px;padding:5px 10px}
 .st button+button.u{margin-left:0}
 .empty{grid-column:1/-1;text-align:center;color:#8E8A80;font-size:24px;padding:50px 0;line-height:1.4}
@@ -281,7 +282,7 @@ var CUR=copy(BASE),CURID='base',DRAFT=copy(BASE),dirty=false,PRICE={};
 function flat(m){var f=[];m.forEach(function(c){c.items.forEach(function(it){f.push(it)})});return f}
 function reprice(){PRICE={};flat(BASE).concat(flat(CUR)).forEach(function(it){PRICE[it[0]]=it[2]})}
 reprice();
-var CANALES=['Mesas (QR)','Local','WhatsApp','Didi Food','Rappi','Uber Eats'],CAPT=['Local','WhatsApp','Didi Food','Rappi','Uber Eats'],PLAT={'Didi Food':1,'Rappi':1,'Uber Eats':1};
+var PAGOS={'Efectivo':1,'Transferencia':1,'Tarjeta':1},CANALES=['Mesas (QR)','Local','WhatsApp','Didi Food','Rappi','Uber Eats'],CAPT=['Local','WhatsApp','Didi Food','Rappi','Uber Eats'],PLAT={'Didi Food':1,'Rappi':1,'Uber Eats':1};
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}}
@@ -336,12 +337,12 @@ function render(fresh){
     if(o.ds===0){if(o.s<2){st='En cocina · '+LBL[o.s]}else{st='Listo para salir';btn='<button class="r" data-a="d">'+(pl?'Entregar al repartidor':'Salió a entregar')+'</button>'}}
     else if(o.ds===1){st=pl?'Con el repartidor':'En camino';btn='<button data-a="d">Entregado</button>'}else st='Entregado';
     return '<div class="card'+(o.ds===2?' dim':'')+'" data-k="'+esc(o.key)+'"><div class="top"><span class="ch">'+esc(o.c)+'</span><span class="when">'+esc(pl?'#'+(o.o||'—'):'Domicilio')+' · '+esc(o.hora)+'</span></div>'+
-    '<div class="who">#'+o.num+' · '+esc(o.n)+'</div>'+(o.d?'<div class="addr">📍 '+esc(o.d)+'</div>':pl?'<div class="addr">Lo recoge el repartidor de '+esc(o.c)+'</div>':'')+itemsHtml(o)+
+    '<div class="who">#'+o.num+' · '+esc(o.n)+'</div>'+(o.d?'<div class="addr">📍 '+esc(o.d)+'</div>':'')+(o.c==='WhatsApp'?'<div class="pago">'+(o.pg==='Efectivo'?'💵 Paga en efectivo al recibir':o.pg==='Transferencia'?'📲 Pago por transferencia':o.pg==='Tarjeta'?'💳 Paga con tarjeta':'Forma de pago: confirmar por WhatsApp')+'</div>':'')+(o.d?'':pl?'<div class="addr">Lo recoge el repartidor de '+esc(o.c)+'</div>':'')+itemsHtml(o)+
     '<div class="st"><i></i>'+st+btn+(o.ds>0?UNDO('du'):'')+'</div></div>'}).join(''):'<div class="empty">No hay pedidos a domicilio.<br>Llegan desde el enlace de WhatsApp o se capturan de las plataformas.</div>';
-  var ven=0,com=0,can={},cob={'Efectivo':0,'Tarjeta':0,'Por cobrar · mesas y WhatsApp':0,'Pagado en plataformas':0},tops={};
+  var ven=0,com=0,can={},cob={'Efectivo':0,'Transferencia':0,'Tarjeta':0,'Por cobrar · mesas':0,'Pagado en plataformas':0},tops={};
   CANALES.forEach(function(x){can[x]=[0,0]});
   v.forEach(function(o){ven+=o.tot;if(PLAT[o.c])com+=o.tot*COM;var key=o.c==='QR'?'Mesas (QR)':o.c;if(!can[key])can[key]=[0,0];can[key][0]++;can[key][1]+=o.tot;
-    cob[PLAT[o.c]?'Pagado en plataformas':o.pg==='Tarjeta'?'Tarjeta':o.pg==='Efectivo'?'Efectivo':'Por cobrar · mesas y WhatsApp']+=o.tot;
+    cob[PLAT[o.c]?'Pagado en plataformas':PAGOS[o.pg]?o.pg:'Por cobrar · mesas']+=o.tot;
     o.i.forEach(function(x){tops[x[0]]=(tops[x[0]]||0)+(+x[1]||1)})});
   $('sVen').textContent=money(ven);$('sNet').textContent=money(ven-com);$('sCom').textContent=money(com);$('sPed').textContent=v.length;
   $('sCan').innerHTML=Object.keys(can).map(function(x){return '<div class="row"><span>'+x+'</span><b>'+can[x][0]+' · '+money(can[x][1])+'</b></div>'}).join('');
@@ -365,7 +366,7 @@ document.addEventListener('click',function(e){
 // ---------- capturar pedido ----------
 var canal='Didi Food',pago='Efectivo',cart={};
 function chips(el,arr,cur,fn){el.innerHTML=arr.map(function(x){return '<button class="pill'+(x===cur?' on':'')+'">'+x+'</button>'}).join('');[].forEach.call(el.children,function(b){b.onclick=function(){fn(b.textContent)}})}
-function capUI(){chips($('canales'),CAPT,canal,function(x){canal=x;capUI()});chips($('pagos'),['Efectivo','Tarjeta'],pago,function(x){pago=x;capUI()});
+function capUI(){chips($('canales'),CAPT,canal,function(x){canal=x;capUI()});var PG=canal==='WhatsApp'?['Efectivo','Transferencia']:['Efectivo','Tarjeta'];if(PG.indexOf(pago)<0)pago='Efectivo';chips($('pagos'),PG,pago,function(x){pago=x;capUI()});
   var pl=!!PLAT[canal];$('fPlat').style.display=pl?'':'none';$('fWa').style.display=canal==='WhatsApp'?'':'none';$('fPago').style.display=pl?'none':'';$('rCom').style.display=pl?'':'none';
   $('lNom').innerHTML=pl?'Nombre del cliente <span style="color:var(--mut)">(opcional)</span>':'Nombre del cliente';capTot()}
 var CF=[];
