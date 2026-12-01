@@ -276,7 +276,18 @@ var BASE=[
   ['Mike nachos individual','Nachos con carne de cerdo',85,'🧀'],
   ['Papas a la francesa','Orden de papas',45],
   ['Chili cheese fries','Papas con chili y queso',75],
-  ['Boneless búfalo','250 g con papas',130,'🍗',1]]}];
+  ['Boneless búfalo','250 g con papas',130,'🍗',1]]},
+ {c:'Refrescos',e:'🥤',items:[
+  ['Coca-Cola regular','600 ml',22],
+  ['Coca-Cola Light','600 ml',22],
+  ['Fresca','600 ml',22],
+  ['Sprite','600 ml',22],
+  ['Fanta','600 ml',22],
+  ['Cristal Fresca','600 ml',22],
+  ['Cristal Negra','600 ml',22],
+  ['Cristal Cebada','600 ml',22],
+  ['Mundet Manzana','600 ml',22],
+  ['Mundet Sangría','600 ml',22]]}];
 function copy(o){return JSON.parse(JSON.stringify(o))}
 var CUR=copy(BASE),CURID='base',DRAFT=copy(BASE),dirty=false,PRICE={};
 function flat(m){var f=[];m.forEach(function(c){c.items.forEach(function(it){f.push(it)})});return f}
